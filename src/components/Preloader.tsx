@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { BrandLogo } from './BrandLogo';
 
@@ -6,21 +6,43 @@ interface PreloaderProps {
   onComplete: () => void;
 }
 
+const PRELOADER_SESSION_KEY = 'fours_epcm_preloaded_v1';
+
 export function Preloader({ onComplete }: PreloaderProps) {
   const prefersReduced = useReducedMotion();
   const [progress, setProgress] = useState(0);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(() => {
+    try {
+      return sessionStorage.getItem(PRELOADER_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const finish = useCallback(() => {
+    try {
+      sessionStorage.setItem(PRELOADER_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+    setDone(true);
+    onComplete();
+  }, [onComplete]);
 
   useEffect(() => {
-    if (prefersReduced) {
-      setDone(true);
-      onComplete();
+    if (done || prefersReduced) {
+      if (!done) {
+        finish();
+      } else {
+        onComplete();
+      }
       return;
     }
 
     const start = performance.now();
-    const duration = 1150;
+    const duration = 800;
     let raf = 0;
+    let timeoutId: number | undefined;
 
     const tick = (now: number) => {
       const elapsed = now - start;
@@ -30,24 +52,33 @@ export function Preloader({ onComplete }: PreloaderProps) {
       if (pct < 1) {
         raf = requestAnimationFrame(tick);
       } else {
-        setTimeout(() => {
-          setDone(true);
-          onComplete();
-        }, 160);
+        timeoutId = window.setTimeout(finish, 120);
       }
     };
 
+    const onKeySkip = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+        finish();
+      }
+    };
+
+    window.addEventListener('keydown', onKeySkip);
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [onComplete, prefersReduced]);
+    return () => {
+      cancelAnimationFrame(raf);
+      if (timeoutId) window.clearTimeout(timeoutId);
+      window.removeEventListener('keydown', onKeySkip);
+    };
+  }, [done, finish, onComplete, prefersReduced]);
 
   return (
     <AnimatePresence>
       {!done && (
         <motion.div
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } }}
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#080B10] px-6"
+          exit={{ opacity: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } }}
+          onClick={finish}
+          className="fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center bg-[#080B10] px-6"
           aria-label="Loading Fours EPCM portal"
         >
           <div className="pointer-events-none absolute inset-0 blueprint-grid opacity-50" />
@@ -62,7 +93,7 @@ export function Preloader({ onComplete }: PreloaderProps) {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
             className="relative flex w-full max-w-md flex-col items-center text-center"
           >
             <div className="mb-6 flex h-20 w-20 items-center justify-center border border-[#C5CDD5]/20 bg-[#101720]/70 p-2 reticle-corners">
@@ -86,6 +117,9 @@ export function Preloader({ onComplete }: PreloaderProps) {
               <div className="mt-3 flex items-center justify-between font-mono text-[10px] tracking-[0.2em] text-[#8995A3]">
                 <span>INITIALIZING PORTAL</span>
                 <span className="text-[#00C8FF]">{String(progress).padStart(3, '0')}%</span>
+              </div>
+              <div className="mt-4 font-mono text-[9px] tracking-[0.2em] text-[#8995A3]/60 uppercase">
+                Click anywhere or press Esc to skip
               </div>
             </div>
           </motion.div>

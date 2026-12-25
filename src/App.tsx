@@ -12,6 +12,7 @@ import { ProcessTimelineSection } from './components/ProcessTimelineSection';
 import { VisualGallerySection } from './components/VisualGallerySection';
 import { Footer } from './components/Footer';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
+import { ScrollToTopButton } from './components/ScrollToTopButton';
 import {
   DashboardLayout,
   type DashboardTab,
@@ -203,6 +204,7 @@ function AppShell() {
       <CursorGlow />
 
       {view === 'landing' && <ScrollProgressBar />}
+      {view !== 'login' && <ScrollToTopButton />}
 
       <AnimatePresence mode="wait">
         {view === 'login' ? (

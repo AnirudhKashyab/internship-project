@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Box,
@@ -63,6 +63,32 @@ export function DashboardLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [highlightedIdx, setHighlightedIdx] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        target?.isContentEditable;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      } else if (!isTyping && e.key === '/') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === 'Escape' && mobileOpen) {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
 
   const navItems: NavItem[] = useMemo(
     () => [
@@ -391,26 +417,62 @@ export function DashboardLayout({
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8995A3]" />
               <input
+                ref={searchInputRef}
                 type="search"
                 value={searchQuery}
-                onFocus={() => setSearchFocused(true)}
+                onFocus={() => {
+                  setSearchFocused(true);
+                  setHighlightedIdx(0);
+                }}
                 onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setHighlightedIdx(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setSearchQuery('');
+                    setSearchFocused(false);
+                    searchInputRef.current?.blur();
+                    return;
+                  }
+                  if (searchResults.length === 0) return;
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setHighlightedIdx((prev) => (prev + 1) % searchResults.length);
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setHighlightedIdx((prev) => (prev - 1 + searchResults.length) % searchResults.length);
+                  } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const picked = searchResults[highlightedIdx] ?? searchResults[0];
+                    picked?.onPick();
+                    searchInputRef.current?.blur();
+                  }
+                }}
                 placeholder="Search modules, 3D, notes…"
                 aria-label="Search portal"
-                className="w-full border border-[#C5CDD5]/15 bg-[#0D141D] py-2 pl-9 pr-3 text-xs text-[#F4F7FA] placeholder-[#8995A3]/60 transition-colors focus:border-[#00C8FF]/70 focus:outline-none"
+                className="w-full border border-[#C5CDD5]/15 bg-[#0D141D] py-2 pl-9 pr-16 text-xs text-[#F4F7FA] placeholder-[#8995A3]/60 transition-colors focus:border-[#00C8FF]/70 focus:outline-none"
               />
+              {!searchQuery && (
+                <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 border border-[#C5CDD5]/15 bg-[#101720] px-1.5 py-0.5 font-mono text-[9px] tracking-[0.08em] text-[#8995A3]">
+                  Ctrl K
+                </kbd>
+              )}
             </div>
 
             {searchFocused && searchQuery.trim().length > 0 && (
               <div className="absolute left-0 right-0 top-full z-50 mt-1.5 border border-[#C5CDD5]/18 bg-[#0C131C] p-1.5 shadow-2xl">
                 {searchResults.length > 0 ? (
-                  searchResults.map((res) => (
+                  searchResults.map((res, idx) => (
                     <button
                       key={res.id}
                       type="button"
                       onMouseDown={res.onPick}
-                      className="flex w-full cursor-pointer flex-col items-start px-3 py-2 text-left transition-colors hover:bg-[#102B40]/60"
+                      onMouseEnter={() => setHighlightedIdx(idx)}
+                      className={`flex w-full cursor-pointer flex-col items-start px-3 py-2 text-left transition-colors ${
+                        idx === highlightedIdx ? 'bg-[#102B40]/80' : 'hover:bg-[#102B40]/60'
+                      }`}
                     >
                       <span className="text-xs font-medium text-[#F4F7FA]">{res.title}</span>
                       <span className="truncate font-mono text-[10px] text-[#8995A3]">

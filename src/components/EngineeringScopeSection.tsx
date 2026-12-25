@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Box, ChevronDown, Layers, ShieldCheck } from 'lucide-react';
+import { Box, ChevronDown, ChevronsDownUp, ChevronsUpDown, Layers, ShieldCheck } from 'lucide-react';
 import { ENGINEERING_MODULES, type EngineeringModule } from '../data/projectData';
 import { ModuleSchematic } from './ModuleSchematics';
 
@@ -15,10 +15,42 @@ export function EngineeringScopeSection({
   embedded = false,
   initialExpandedId = 'module-01',
 }: EngineeringScopeSectionProps) {
-  const [expandedId, setExpandedId] = useState<string>(initialExpandedId);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(
+    () => new Set(initialExpandedId ? [initialExpandedId] : [])
+  );
 
   const toggleModule = (id: string) => {
-    setExpandedId((prev) => (prev === id ? '' : id));
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const allExpanded = expandedIds.size === ENGINEERING_MODULES.length;
+
+  const toggleAll = () => {
+    if (allExpanded) {
+      setExpandedIds(new Set());
+    } else {
+      setExpandedIds(new Set(ENGINEERING_MODULES.map((m) => m.id)));
+    }
+  };
+
+  const jumpToModule = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+    requestAnimationFrame(() => {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
   return (
@@ -72,6 +104,51 @@ export function EngineeringScopeSection({
           </div>
         </div>
 
+        {/* Quick-Jump & Expand/Collapse Bar */}
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border border-[#C5CDD5]/12 bg-[#0B121B]/80 p-3 backdrop-blur-md">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-2 font-mono text-[10px] tracking-[0.18em] text-[#8995A3] uppercase">
+              Jump to:
+            </span>
+            {ENGINEERING_MODULES.map((m) => {
+              const isOpen = expandedIds.has(m.id);
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => jumpToModule(m.id)}
+                  className={`cursor-pointer border px-2.5 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase transition-colors ${
+                    isOpen
+                      ? 'border-[#00C8FF]/60 bg-[#00C8FF]/15 text-[#00C8FF]'
+                      : 'border-[#C5CDD5]/15 bg-[#101720]/70 text-[#C5CDD5] hover:border-[#00C8FF]/45 hover:text-[#F4F7FA]'
+                  }`}
+                  title={m.title}
+                >
+                  {m.number} · {m.category.split(' ')[0]}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleAll}
+            className="inline-flex cursor-pointer items-center gap-2 border border-[#C5CDD5]/20 bg-[#101720] px-3 py-1.5 font-mono text-[10px] tracking-[0.16em] text-[#C5CDD5] uppercase transition-colors hover:border-[#00C8FF] hover:text-[#00C8FF]"
+          >
+            {allExpanded ? (
+              <>
+                <ChevronsDownUp className="h-3.5 w-3.5 text-[#00C8FF]" />
+                <span>Collapse All</span>
+              </>
+            ) : (
+              <>
+                <ChevronsUpDown className="h-3.5 w-3.5 text-[#00C8FF]" />
+                <span>Expand All</span>
+              </>
+            )}
+          </button>
+        </div>
+
         {/* Five Engineering Modules */}
         <div className={embedded ? 'space-y-8' : 'space-y-20 sm:space-y-28 lg:space-y-32'}>
           {ENGINEERING_MODULES.map((mod, idx) => (
@@ -79,7 +156,7 @@ export function EngineeringScopeSection({
               key={mod.id}
               module={mod}
               index={idx}
-              isExpanded={expandedId === mod.id}
+              isExpanded={expandedIds.has(mod.id)}
               onToggle={() => toggleModule(mod.id)}
               onFocus3D={() => onFocus3DNode(mod.vizNodeId)}
             />
