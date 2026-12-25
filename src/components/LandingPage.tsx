@@ -220,7 +220,7 @@ export function LandingPage({ ready, onOpenLogin }: LandingPageProps) {
               transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
               className="lg:col-span-5"
             >
-              <div className="relative overflow-hidden border border-[#C5CDD5]/15 bg-[#101720] reticle-corners">
+              <div className="relative border border-[#C5CDD5]/15 bg-[#101720] reticle-corners">
                 <div className="aspect-[4/3] w-full overflow-hidden">
                   <img
                     src="/images/overview-tower.jpg"

@@ -105,7 +105,11 @@ export function EngineeringScopeSection({
         </div>
 
         {/* Quick-Jump & Expand/Collapse Bar */}
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border border-[#C5CDD5]/12 bg-[#0B121B]/80 p-3 backdrop-blur-md">
+        <div
+          className={`mb-8 flex flex-wrap items-center justify-between gap-3 border border-[#C5CDD5]/12 bg-[#0B121B]/90 p-3 backdrop-blur-md ${
+            embedded ? 'sticky top-16 z-20' : ''
+          }`}
+        >
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-2 font-mono text-[10px] tracking-[0.18em] text-[#8995A3] uppercase">
               Jump to:
@@ -183,7 +187,7 @@ function ModuleCard({ module: mod, index, isExpanded, onToggle, onFocus3D }: Mod
       id={mod.id}
       initial={{ opacity: 0, y: 36 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.14 }}
+      viewport={{ once: true, amount: 'some' }}
       transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
       className="scroll-mt-28 border border-[#C5CDD5]/12 bg-[#0D131C]/80 backdrop-blur-sm transition-colors duration-500 hover:border-[#C5CDD5]/25"
     >

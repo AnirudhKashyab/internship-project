@@ -874,7 +874,7 @@ export function PlantVisualization3D({
         </motion.div>
 
         {/* Interactive 3D Stage */}
-        <div className="relative overflow-hidden border border-[#C5CDD5]/15 bg-[#060A10] reticle-corners">
+        <div className="relative border border-[#C5CDD5]/15 bg-[#060A10] reticle-corners">
           {/* Top Control Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#C5CDD5]/12 bg-[#0A1018]/90 px-4 py-3 backdrop-blur-md sm:px-6">
             <div className="flex items-center gap-3 font-mono text-[10px] tracking-[0.2em] text-[#C5CDD5]">
