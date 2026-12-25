@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Box, Download, FileText } from 'lucide-react';
+import { ArrowRight, Box, Check, Copy, Download, FileText, Search, X } from 'lucide-react';
 import { ENGINEERING_MODULES, SITE_META } from '../../data/projectData';
 import type { DashboardTab } from './DashboardLayout';
 
@@ -23,6 +23,8 @@ export function DocumentRegisterView({
   onOpenModule,
 }: DocumentRegisterViewProps) {
   const [filterType, setFilterType] = useState<'All' | RegisterEntry['type']>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [copied, setCopied] = useState(false);
 
   const entries: RegisterEntry[] = useMemo(
     () => [
@@ -60,11 +62,22 @@ export function DocumentRegisterView({
     []
   );
 
-  const visibleEntries =
-    filterType === 'All' ? entries : entries.filter((e) => e.type === filterType);
+  const visibleEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return entries.filter((e) => {
+      if (filterType !== 'All' && e.type !== filterType) return false;
+      if (!q) return true;
+      return (
+        e.refCode.toLowerCase().includes(q) ||
+        e.title.toLowerCase().includes(q) ||
+        e.moduleLabel.toLowerCase().includes(q) ||
+        e.type.toLowerCase().includes(q)
+      );
+    });
+  }, [entries, filterType, searchQuery]);
 
-  const downloadProjectBrief = () => {
-    const content = [
+  const buildBriefText = () =>
+    [
       '======================================================',
       'KOTHARI PETROCHEMICAL PLANT — PROJECT SHOWCASE SUMMARY',
       `Represented under ${SITE_META.company}`,
@@ -85,6 +98,19 @@ export function DocumentRegisterView({
       '',
       'NOTE: Visual imagery, schematics, and 3D model shown in the portal are illustrative/conceptual representations only.',
     ].join('\n');
+
+  const copyProjectBrief = async () => {
+    try {
+      await navigator.clipboard.writeText(buildBriefText());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
+  const downloadProjectBrief = () => {
+    const content = buildBriefText();
 
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -117,34 +143,68 @@ export function DocumentRegisterView({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={downloadProjectBrief}
-          className="inline-flex cursor-pointer items-center gap-2 bg-[#00C8FF] px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.18em] text-[#080B10] uppercase transition-colors hover:bg-[#38d5ff]"
-        >
-          <Download className="h-3.5 w-3.5" />
-          <span>Export Brief (.TXT)</span>
-        </button>
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={copyProjectBrief}
+            className="inline-flex cursor-pointer items-center gap-2 border border-[#C5CDD5]/25 bg-[#101720] px-4 py-2.5 font-mono text-[10px] tracking-[0.18em] text-[#F4F7FA] uppercase transition-colors hover:border-[#00C8FF] hover:text-[#00C8FF]"
+          >
+            {copied ? <Check className="h-3.5 w-3.5 text-[#00C8FF]" /> : <Copy className="h-3.5 w-3.5 text-[#00C8FF]" />}
+            <span>{copied ? 'Copied' : 'Copy Brief'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={downloadProjectBrief}
+            className="inline-flex cursor-pointer items-center gap-2 bg-[#00C8FF] px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.18em] text-[#080B10] uppercase transition-colors hover:bg-[#38d5ff]"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Export Brief (.TXT)</span>
+          </button>
+        </div>
       </div>
 
-      {/* Filter pills */}
-      <div className="flex flex-wrap gap-2">
-        {(
-          ['All', 'Scope Reference', 'Conceptual Schematic', '3D Visualization', 'Workflow Guide'] as const
-        ).map((type) => (
-          <button
-            key={type}
-            type="button"
-            onClick={() => setFilterType(type)}
-            className={`cursor-pointer border px-3.5 py-2 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
-              filterType === type
-                ? 'border-[#00C8FF] bg-[#00C8FF] text-[#080B10]'
-                : 'border-[#C5CDD5]/15 bg-[#0B121B] text-[#8995A3] hover:border-[#00C8FF]/50 hover:text-[#F4F7FA]'
-            }`}
-          >
-            {type}
-          </button>
-        ))}
+      {/* Filter pills + Search */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {(
+            ['All', 'Scope Reference', 'Conceptual Schematic', '3D Visualization', 'Workflow Guide'] as const
+          ).map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => setFilterType(type)}
+              className={`cursor-pointer border px-3.5 py-2 font-mono text-[10px] tracking-[0.15em] uppercase transition-colors ${
+                filterType === type
+                  ? 'border-[#00C8FF] bg-[#00C8FF] text-[#080B10]'
+                  : 'border-[#C5CDD5]/15 bg-[#0B121B] text-[#8995A3] hover:border-[#00C8FF]/50 hover:text-[#F4F7FA]'
+              }`}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8995A3]" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter by code or title…"
+            aria-label="Filter reference register"
+            className="w-full border border-[#C5CDD5]/15 bg-[#0B121B] py-2 pl-8 pr-7 text-xs text-[#F4F7FA] placeholder-[#8995A3]/55 focus:border-[#00C8FF] focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear register filter"
+              className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-[#8995A3] hover:text-[#F4F7FA]"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Table */}

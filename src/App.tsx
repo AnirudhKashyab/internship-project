@@ -196,6 +196,15 @@ function AppShell() {
     setNotes((prev) => prev.filter((n) => n.id !== id));
   }, []);
 
+  const handleUpdateNote = useCallback(
+    (id: string, patch: { title: string; body: string; moduleTag: string }) => {
+      setNotes((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, ...patch } : n))
+      );
+    },
+    []
+  );
+
   const openNotesCount = notes.filter((n) => n.status !== 'resolved').length;
 
   return (
@@ -270,6 +279,7 @@ function AppShell() {
                     key="tab-notes"
                     notes={notes}
                     onAddNote={handleAddNote}
+                    onUpdateNote={handleUpdateNote}
                     onCycleNoteStatus={handleCycleNoteStatus}
                     onDeleteNote={handleDeleteNote}
                   />
