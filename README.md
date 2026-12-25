@@ -218,14 +218,6 @@ Most project text is in `src/data/projectData.ts`: company details, the five mod
 
 Run `npm run build` and serve the `dist/` folder from any static host such as Vercel, Netlify or Nginx. Asset paths start at `/`, so hosting under a sub-path (for example GitHub Pages) requires setting `base` in `vite.config.ts` and updating the image paths.
 
-## Limitations and roadmap
-
-- [ ] Replace demo sign-in with server-side authentication
-- [ ] Store notes and review statuses in a backend so they sync across devices
-- [ ] Add URL routing for direct links to each tab
-- [ ] Add automated tests and linting
-- [ ] Add a `.gitignore` and remove `node_modules/` and `dist/` from version control
-- [ ] Remove the unused `OverviewSection.tsx`
 
 ## Contact
 
